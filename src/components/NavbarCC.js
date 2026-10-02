@@ -29,6 +29,7 @@ export default function Navbar({ userNickname }) {
         <div className={`navbar-links ${isMenuOpen ? "active" : ""}`}>
           <Link to="/comment" onClick={() => setIsMenuOpen(false)}>Classify</Link>
           <Link to="/comment-list" onClick={() => setIsMenuOpen(false)}>Explore</Link>
+          <Link to="/about" onClick={() => setIsMenuOpen(false)}>About</Link>
           
           <div className="user-dropdown-container">
             <div className="navbar-user">

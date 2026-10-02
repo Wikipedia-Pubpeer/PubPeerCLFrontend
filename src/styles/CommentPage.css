@@ -53,7 +53,7 @@
   padding: 40px;
   border-radius: 32px;
   width: 100%;
-  max-width: 750px;
+  max-width: 1000px;
   max-height: 80vh;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
   animation: cardEntrance 0.6s ease-out;
@@ -229,3 +229,33 @@
 
 }
 
+.category-btn.custom-btn {
+    border: 2px dashed #6c5ce7;
+    background-color: transparent;
+    color: #6c5ce7;
+    font-weight: 600;
+}
+
+.category-btn.custom-btn.active {
+    background-color: #6c5ce7;
+    color: #ffffff;
+    border-style: solid;
+}
+
+.custom-category-input-container {
+    margin-top: 12px;
+}
+
+.custom-category-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #6c5ce7;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.custom-category-input:focus {
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.2);
+}

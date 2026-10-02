@@ -1,28 +1,54 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import DOMPurify from "dompurify";
 import "../styles/CommentPage.css";
-import { useRef } from "react";
 import API_BASE_URL from "../config";
 
 export default function CommentPage({ apiKey, userNickname }) {
     const { id } = useParams(); // ID commento dall'URL
     const navigate = useNavigate();
     const internalNavigation = useRef(false);
+
     const [comment, setComment] = useState(null);
     const [loading, setLoading] = useState(false);
     const [issubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
-    const [category, setCategory] = useState("");
 
-    const categories = [
-        "methodological concerns",
-        "figure anomalies",
-        "clarification",
-        "data validity",
-        "ethical issues",
-        "external link"
-    ];
+    // --- GESTIONE CATEGORIE ---
+    const [categories, setCategories] = useState([]);
+    const [category, setCategory] = useState("");
+    const [isCustomCategory, setIsCustomCategory] = useState(false);
+    const [customCategoryInput, setCustomCategoryInput] = useState("");
+
+    // Carica le categorie aggiornate dal backend (default + custom create dagli utenti)
+    const fetchCategories = async () => {
+        if (!apiKey) return;
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/comments/categories`, {
+                headers: { "x-api-key": apiKey }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Gestisce sia il formato array semplice sia l'oggetto { categories: [...] }
+                const list = Array.isArray(data) ? data : data.categories || [];
+                setCategories(list);
+            }
+        } catch (err) {
+            console.error("Errore nel caricamento delle categorie:", err);
+        }
+    };
+
+    useEffect(() => {
+        if (apiKey) {
+            fetchCategories();
+        }
+    }, [apiKey]);
+
+    const resetCategorySelection = () => {
+        setCategory("");
+        setIsCustomCategory(false);
+        setCustomCategoryInput("");
+    };
 
     const formatComment = (doc) => {
         if (!doc) return null;
@@ -43,7 +69,7 @@ export default function CommentPage({ apiKey, userNickname }) {
         if (!apiKey) return;
         setLoading(true);
         setError("");
-        setCategory("");
+        resetCategorySelection();
 
         try {
             let url;
@@ -81,14 +107,26 @@ export default function CommentPage({ apiKey, userNickname }) {
         fetchComment();
     }, [apiKey, id]);
 
+    const handleSelectCategory = (cat) => {
+        setIsCustomCategory(false);
+        setCategory(cat);
+    };
+
+    const handleSelectCustomMode = () => {
+        setIsCustomCategory(true);
+        setCategory("");
+    };
+
     const handleClassify = async () => {
-        if (!category || !comment?.comment_id) {
-            alert("Select a category before submitting.");
+        const selectedCategory = isCustomCategory ? customCategoryInput.trim() : category;
+
+        if (!selectedCategory || !comment?.comment_id) {
+            alert("Select or enter a category before submitting.");
             return;
         }
 
         const payload = {
-            category,
+            category: selectedCategory,
             user: userNickname
         };
 
@@ -110,6 +148,11 @@ export default function CommentPage({ apiKey, userNickname }) {
                 throw new Error(errData.error || `Server error ${res.status}`);
             }
 
+            // Se è stata inserita una nuova categoria, ricarica l'elenco globale
+            if (isCustomCategory) {
+                await fetchCategories();
+            }
+
             fetchNextComment();
         } catch (err) {
             console.error(err);
@@ -123,11 +166,11 @@ export default function CommentPage({ apiKey, userNickname }) {
         if (!apiKey) return;
         setLoading(true);
         setError("");
-        setCategory("");
+        resetCategorySelection();
 
         try {
             const res = await fetch(
-                "${API_BASE_URL}/api/comments/random/1",
+                `${API_BASE_URL}/api/comments/random/1`,
                 { headers: { "x-api-key": apiKey } }
             );
             if (!res.ok) throw new Error(`Loading error: ${res.status}`);
@@ -224,18 +267,40 @@ export default function CommentPage({ apiKey, userNickname }) {
                         </div>
 
                         <div className="classification-area">
-                            <label>Choose the most appropriate category:</label>
+                            <label>Choose the most appropriate category or create a new one:</label>
+                            
                             <div className="category-grid">
                                 {categories.map((cat) => (
                                     <button
                                         key={cat}
-                                        className={`category-btn ${category === cat ? "active" : ""}`}
-                                        onClick={() => setCategory(cat)}
+                                        className={`category-btn ${!isCustomCategory && category === cat ? "active" : ""}`}
+                                        onClick={() => handleSelectCategory(cat)}
                                     >
                                         {cat}
                                     </button>
                                 ))}
+
+                                <button
+                                    className={`category-btn custom-btn ${isCustomCategory ? "active" : ""}`}
+                                    onClick={handleSelectCustomMode}
+                                >
+                                    ➕ Custom category...
+                                </button>
                             </div>
+
+                            {isCustomCategory && (
+                                <div className="custom-category-input-container">
+                                    <input
+                                        type="text"
+                                        className="custom-category-input"
+                                        placeholder="Enter new category name..."
+                                        value={customCategoryInput}
+                                        onChange={(e) => setCustomCategoryInput(e.target.value)}
+                                        maxLength={40}
+                                        autoFocus
+                                    />
+                                </div>
+                            )}
 
                             <div className="action-buttons">
                                 <button
@@ -247,7 +312,7 @@ export default function CommentPage({ apiKey, userNickname }) {
                                 </button>
                                 <button
                                     className="submit-classification"
-                                    disabled={!category || issubmitting}
+                                    disabled={(!category && !customCategoryInput.trim()) || issubmitting}
                                     onClick={handleClassify}
                                 >
                                     {issubmitting ? "Submitting..." : "Confirm and Submit"}

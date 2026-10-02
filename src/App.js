@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ApiKeyPrompt from "./components/ApiKeyPrompt";
 import CommentPage from "./components/CommentPage";
+import AboutPage from "./components/AboutPage";
 import CommentListPage from "./components/BatchCommentsPage"; // nuova pagina per lista 25 commenti
 import Navbar from "./components/NavbarCC";
 
@@ -42,6 +43,7 @@ function App() {
             element={<CommentListPage apiKey={auth.key} />}
           />
           <Route path="/" element={<Navigate to="/comment" replace />} />
+          <Route path="/about" element={<AboutPage />} />
         </Routes>
       </div>
     </div>

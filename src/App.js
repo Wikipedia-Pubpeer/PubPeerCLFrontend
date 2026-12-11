@@ -1,53 +1,62 @@
-import { useState, useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
-import ApiKeyPrompt from "./components/ApiKeyPrompt";
-import CommentPage from "./components/CommentPage";
-import AboutPage from "./components/AboutPage";
-import CommentListPage from "./components/BatchCommentsPage"; // nuova pagina per lista 25 commenti
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./AuthContext";
 import Navbar from "./components/NavbarCC";
+import AuthPage from "./components/AuthPage";
+import ExplorePage from "./components/ExplorePage";
+import MyClassificationsPage from "./components/MyClassificationsPage";
+import DoiPage from "./components/DoiPage";
+import RandomRedirect from "./components/RandomRedirect";
+import AboutPage from "./components/AboutPage";
+import AdminDashPage from "./components/AdminDashPage";
+import "./styles/pubpeer.css";
 
-function App() {
-  const [auth, setAuth] = useState({ key: "", nickname: "" });
+function RequireAuth({ children }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  return children;
+}
 
-  useEffect(() => {
-    const storedKey = localStorage.getItem("apiKey");
-    const storedNickname = localStorage.getItem("nickname");
-    if (storedKey && storedNickname) {
-      setAuth({ key: storedKey, nickname: storedNickname });
-    }
-  }, []);
+function PublicOnly({ children }) {
+  const { user } = useAuth();
+  if (user) return <Navigate to="/" replace />;
+  return children;
+}
 
-  const handleLogin = (key, nickname) => {
-    localStorage.setItem("apiKey", key);
-    localStorage.setItem("nickname", nickname);
-    setAuth({ key, nickname });
-  };
+function Shell() {
+  const { user, ready } = useAuth();
 
-  if (!auth.key) {
-    return <ApiKeyPrompt onLogin={handleLogin} />;
+  if (!ready) {
+    return (
+      <div className="pp-fullscreen">
+        <div className="pp-spinner" />
+        <p>Verifica della sessione…</p>
+      </div>
+    );
   }
 
   return (
-    <div className="App">
-      <Navbar userNickname={auth.nickname} />
-
-      {/* Contenuto sotto la navbar */}
-      <div className="page-content">
-        <Routes>
-          <Route
-            path="/comment/:id?"
-            element={<CommentPage apiKey={auth.key} userNickname={auth.nickname} />}
-          />
-          <Route
-            path="/comment-list"
-            element={<CommentListPage apiKey={auth.key} />}
-          />
-          <Route path="/" element={<Navigate to="/comment" replace />} />
-          <Route path="/about" element={<AboutPage />} />
-        </Routes>
-      </div>
+    <div className="pp-app">
+      {user && <Navbar />}
+      <Routes>
+        <Route path="/login" element={<PublicOnly><AuthPage mode="login" /></PublicOnly>} />
+        <Route path="/register" element={<PublicOnly><AuthPage mode="register" /></PublicOnly>} />
+        <Route path="/" element={<RequireAuth><ExplorePage /></RequireAuth>} />
+        <Route path="/mine" element={<RequireAuth><MyClassificationsPage /></RequireAuth>} />
+        <Route path="/doi" element={<RequireAuth><DoiPage /></RequireAuth>} />
+        <Route path="/random" element={<RequireAuth><RandomRedirect /></RequireAuth>} />
+        <Route path="/about" element={<RequireAuth><AboutPage /></RequireAuth>} />
+        <Route path="/admin-dash" element={<AdminDashPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
+  );
+}

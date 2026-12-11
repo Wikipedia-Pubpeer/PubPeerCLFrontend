@@ -1,75 +1,43 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import "../styles/Navbar.css";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../AuthContext";
 
-export default function Navbar({ userNickname }) {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [showLogoutModal, setShowLogoutModal] = useState(false); 
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
-  const handleLogoutClick = () => {
-    setShowLogoutModal(true);
-    setIsMenuOpen(false); 
-  };
-
-  const confirmLogout = () => {
-    localStorage.removeItem("apiKey");
-    localStorage.removeItem("nickname");
-    window.location.reload();
+  const handleLogout = () => {
+    close();
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
-    <>
-      <nav className="navbar">
-        <div className="navbar-left">
-          <Link to="/comment" className="navbar-logo">
-            PubPeer <span style={{ fontWeight: 400 }}>Classifier</span>
-          </Link>
-        </div>
+    <header className="pp-nav">
+      <div className="pp-nav-inner">
+        <Link to="/" className="pp-logo" onClick={close}>
+          <img src="/logo.png" alt="" width="28" height="28" />
+          <span>PubPeer <em>Classifier</em></span>
+        </Link>
 
-        <div className={`navbar-links ${isMenuOpen ? "active" : ""}`}>
-          <Link to="/comment" onClick={() => setIsMenuOpen(false)}>Classify</Link>
-          <Link to="/comment-list" onClick={() => setIsMenuOpen(false)}>Explore</Link>
-          <Link to="/about" onClick={() => setIsMenuOpen(false)}>About</Link>
-          
-          <div className="user-dropdown-container">
-            <div className="navbar-user">
-              👤 {userNickname}
-            </div>
+        <button className="pp-nav-toggle" aria-label="Menu" onClick={() => setOpen(!open)}>
+          ☰
+        </button>
 
-            <div className="user-dropdown-menu">
-              <button onClick={handleLogoutClick} className="logout-btn">
-                <span>🚪</span> Logout
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div
-          className={`navbar-hamburger ${isMenuOpen ? "active" : ""}`}
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-        >
-          <div className="bar"></div>
-          <div className="bar"></div>
-          <div className="bar"></div>
-        </div>
-      </nav>
-
-      {showLogoutModal && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <h3>Are you sure you want to log out?</h3>
-            <p>You will need to re-enter your API Key to access again.</p>
-            <div className="modal-actions">
-              <button onClick={() => setShowLogoutModal(false)} className="btn-cancel">
-                No, stay
-              </button>
-              <button onClick={confirmLogout} className="btn-confirm">
-                Yes, log out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+        <nav className={`pp-nav-links ${open ? "open" : ""}`}>
+          <NavLink to="/" end onClick={close}>Esplora</NavLink>
+          <NavLink to="/random" onClick={close}>DOI casuale</NavLink>
+          <NavLink to="/mine" onClick={close}>I miei commenti</NavLink>
+          <NavLink to="/about" onClick={close}>About</NavLink>
+          <span className="pp-nav-spacer" />
+          <span className="pp-nav-user">👤 {user.username}</span>
+          <button className="pp-btn pp-btn-primary pp-btn-sm" onClick={handleLogout}>
+            Logout
+          </button>
+        </nav>
+      </div>
+    </header>
   );
 }

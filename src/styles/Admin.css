@@ -1,0 +1,56 @@
+/* Dashboard admin: riusa le variabili e i componenti di pubpeer.css */
+
+.pp-admin-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
+}
+.pp-admin-head h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; margin-top: 6px; }
+
+.pp-admin-section { margin-top: 36px; }
+.pp-admin-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+}
+.pp-admin-section-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
+
+.pp-admin-card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 22px; margin-bottom: 16px;
+}
+.pp-admin-card .pp-form { margin-top: 0; }
+.pp-admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pp-admin-keyrow { display: flex; gap: 8px; }
+.pp-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-admin-hint { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+.pp-admin-newkey {
+  background: var(--green-soft); border: 1px solid #b7e0cf; border-radius: 12px;
+  padding: 18px 22px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.pp-admin-newkey .pp-class-done { font-size: 1rem; }
+.pp-admin-newkey-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pp-admin-newkey code {
+  font-family: var(--mono); font-size: 1.15rem; font-weight: 500;
+  background: #fff; border: 1px dashed var(--green); border-radius: 8px;
+  padding: 8px 14px; word-break: break-all; color: var(--ink);
+}
+
+.pp-table-wrap {
+  overflow-x: auto; background: var(--card);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.pp-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pp-table th {
+  text-align: left; padding: 10px 16px; font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  background: #f8fafc; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.pp-table td { padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.pp-table tr:last-child td { border-bottom: 0; }
+.pp-table .pp-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pp-table .pp-progress { min-width: 90px; margin-top: 0; }
+.pp-table-key { display: inline-flex; align-items: center; gap: 8px; }
+
+@media (max-width: 720px) {
+  .pp-admin-form-grid { grid-template-columns: 1fr; }
+}

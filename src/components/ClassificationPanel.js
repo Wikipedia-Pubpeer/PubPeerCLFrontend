@@ -52,7 +52,6 @@ export default function ClassificationPanel({
   return (
     <aside className="pp-class-panel">
       <div className="pp-eyebrow">{t("class.prompt")}</div>
-      <ConsensusBanner classifications={classifications} />
       <div className="pp-chips">
         {categories.map((cat) => (
           <button

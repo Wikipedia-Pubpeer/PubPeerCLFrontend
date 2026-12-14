@@ -8,6 +8,8 @@ import DoiPage from "./components/DoiPage";
 import RandomRedirect from "./components/RandomRedirect";
 import AboutPage from "./components/AboutPage";
 import AdminDashPage from "./components/AdminDashPage";
+import LeaderboardPage from "./components/LeaderboardPage";
+import { useI18n } from "./i18n";
 import "./styles/pubpeer.css";
 
 function RequireAuth({ children }) {
@@ -25,12 +27,13 @@ function PublicOnly({ children }) {
 
 function Shell() {
   const { user, ready } = useAuth();
+  const { t } = useI18n();
 
   if (!ready) {
     return (
       <div className="pp-fullscreen">
         <div className="pp-spinner" />
-        <p>Verifica della sessione…</p>
+        <p>{t("session.verifying")}</p>
       </div>
     );
   }
@@ -42,6 +45,7 @@ function Shell() {
         <Route path="/login" element={<PublicOnly><AuthPage mode="login" /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><AuthPage mode="register" /></PublicOnly>} />
         <Route path="/" element={<RequireAuth><ExplorePage /></RequireAuth>} />
+        <Route path="/leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
         <Route path="/mine" element={<RequireAuth><MyClassificationsPage /></RequireAuth>} />
         <Route path="/doi" element={<RequireAuth><DoiPage /></RequireAuth>} />
         <Route path="/random" element={<RequireAuth><RandomRedirect /></RequireAuth>} />

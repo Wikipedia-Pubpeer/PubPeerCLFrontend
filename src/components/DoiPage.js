@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../AuthContext";
+import { useI18n } from "../i18n";
 import { formatDate } from "../utils/sanitize";
 import CommentBody from "./CommentBody";
 import ClassificationPanel from "./ClassificationPanel";
@@ -9,6 +10,7 @@ import ClassificationPanel from "./ClassificationPanel";
 const MAX_AUTHORS = 6;
 
 function Authors({ authors }) {
+  const { t } = useI18n();
   const [all, setAll] = useState(false);
   if (!authors || !authors.length) return null;
   const hidden = authors.length - MAX_AUTHORS;
@@ -20,7 +22,7 @@ function Authors({ authors }) {
         <>
           {", "}
           <button type="button" className="pp-link-btn" onClick={() => setAll(!all)}>
-            {all ? "show less" : `show ${hidden} more`}
+            {all ? t("doi.authorsLess") : t("doi.authorsMore", { count: hidden })}
           </button>
         </>
       )}
@@ -29,15 +31,16 @@ function Authors({ authors }) {
 }
 
 function Abstract({ text }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
     <div className="pp-abstract">
-      <div className="pp-eyebrow">Abstract</div>
+      <div className="pp-eyebrow">{t("doi.abstract")}</div>
       <p className={open ? "" : "clamped"}>{text}</p>
       {text.length > 350 && (
         <button type="button" className="pp-link-btn" onClick={() => setOpen(!open)}>
-          {open ? "Show less ▴" : "Show more ▾"}
+          {open ? t("doi.abstractLess") : t("doi.abstractMore")}
         </button>
       )}
     </div>
@@ -48,6 +51,7 @@ export default function DoiPage() {
   const [params] = useSearchParams();
   const doi = params.get("doi") || "";
   const { user } = useAuth();
+  const { t, lang } = useI18n();
 
   const [data, setData] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -61,7 +65,6 @@ export default function DoiPage() {
     setData(null);
     window.scrollTo(0, 0);
     if (!doi) {
-      setError("Nessun DOI specificato.");
       setLoading(false);
       return;
     }
@@ -98,15 +101,15 @@ export default function DoiPage() {
     return (
       <div className="pp-fullscreen">
         <div className="pp-spinner" />
-        <p>Carico i commenti…</p>
+        <p>{t("doi.loading")}</p>
       </div>
     );
 
-  if (error)
+  if (!doi || error)
     return (
       <main className="pp-container">
-        <div className="pp-alert pp-alert-error">{error}</div>
-        <p><Link to="/">← Torna a Esplora</Link></p>
+        <div className="pp-alert pp-alert-error">{error || t("doi.none")}</div>
+        <p><Link to="/">{t("doi.backToExplore")}</Link></p>
       </main>
     );
 
@@ -117,7 +120,7 @@ export default function DoiPage() {
     <>
       <section className="pp-article-head">
         <div className="pp-container">
-          <div className="pp-eyebrow">Publication</div>
+          <div className="pp-eyebrow">{t("doi.publication")}</div>
           {data.title ? (
             <h1 className="pp-article-title">{data.title}</h1>
           ) : (
@@ -142,12 +145,12 @@ export default function DoiPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Apri su PubPeer ↗
+              {t("doi.openOnPubpeer")}
             </a>
-            <Link to="/random" className="pp-btn pp-btn-outline pp-btn-sm">🎲 Prossimo DOI casuale</Link>
+            <Link to="/random" className="pp-btn pp-btn-outline pp-btn-sm">{t("explore.nextRandom")}</Link>
           </div>
           <p className="pp-muted">
-            💬 Comments by {stats.anon} anonymous commenter{stats.anon === 1 ? "" : "s"}
+            {t("doi.commentsBy", { count: stats.anon })}
           </p>
         </div>
       </section>
@@ -156,16 +159,16 @@ export default function DoiPage() {
         <Abstract text={data.abstract} />
 
         <div className="pp-stats">
-          <div><span>Comments</span><strong>{data.num_commenti ?? total}</strong></div>
-          <div><span>Last activity</span><strong>{formatDate(stats.last) || "—"}</strong></div>
+          <div><span>{t("doi.stat.comments")}</span><strong>{data.num_commenti ?? total}</strong></div>
+          <div><span>{t("doi.stat.lastActivity")}</span><strong>{formatDate(stats.last, lang) || "—"}</strong></div>
           <div className="pp-progress-box">
-            <span>Classificati da te</span>
+            <span>{t("doi.stat.mine")}</span>
             <strong>{stats.mineCount} / {total}</strong>
             <div className="pp-progress"><div style={{ width: `${progress}%` }} /></div>
           </div>
         </div>
 
-        <div className="pp-eyebrow pp-section-label">{total} comments</div>
+        <div className="pp-eyebrow pp-section-label">{t("doi.commentsLabel", { count: total })}</div>
 
         {comments.map((c, i) => {
           const idx = c.comment_index ?? i;
@@ -185,7 +188,7 @@ export default function DoiPage() {
           );
         })}
 
-        {!total && <div className="pp-alert">Nessun commento per questo DOI.</div>}
+        {!total && <div className="pp-alert">{t("doi.noComments")}</div>}
       </main>
     </>
   );

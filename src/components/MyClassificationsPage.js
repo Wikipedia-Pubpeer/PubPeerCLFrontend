@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { useI18n } from "../i18n";
 import CommentBody from "./CommentBody";
 import HomeTabs from "./HomeTabs";
 
 export default function MyClassificationsPage() {
+  const { t } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,24 +41,24 @@ export default function MyClassificationsPage() {
       {data && (
         <>
           <div className="pp-stats">
-            <div><span>Commenti classificati</span><strong>{data.total_comments}</strong></div>
-            <div><span>DOI</span><strong>{data.total_dois}</strong></div>
+            <div><span>{t("mine.classifiedComments")}</span><strong>{data.total_comments}</strong></div>
+            <div><span>{t("mine.dois")}</span><strong>{data.total_dois}</strong></div>
             <div>
-              <span>Filtra per categoria</span>
+              <span>{t("mine.filter")}</span>
               <select className="pp-input" value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="">Tutte</option>
+                <option value="">{t("mine.all")}</option>
                 {cats.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           </div>
 
-          {!shown.length && <div className="pp-alert">Nessun commento classificato.</div>}
+          {!shown.length && <div className="pp-alert">{t("mine.empty")}</div>}
 
           {shown.map((c) => (
             <div className="pp-row" key={`${c.doi}::${c.comment_index}`}>
               <CommentBody comment={c} number={c.comment_index + 1} />
               <aside className="pp-class-panel done">
-                <div className="pp-eyebrow">La tua classificazione</div>
+                <div className="pp-eyebrow">{t("mine.yourClassification")}</div>
                 {(c.my_classifications || []).map((m, i) => (
                   <p key={i} className="pp-class-done">"{m.category}"</p>
                 ))}

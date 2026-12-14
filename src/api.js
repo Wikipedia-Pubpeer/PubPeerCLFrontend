@@ -1,4 +1,5 @@
 import API_BASE_URL from "./config";
+import { translate, localizeServerError } from "./i18n";
 
 const TOKEN_KEY = "token";
 const USER_KEY = "user";
@@ -62,18 +63,22 @@ export async function api(path, { method = "GET", body, auth = true } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Server non raggiungibile. Riprova più tardi.", 0);
+    throw new ApiError(translate("error.unreachable"), 0);
   }
 
   if (res.status === 401 && auth) {
     clearSession();
     if (unauthorizedHandler) unauthorizedHandler();
-    throw new ApiError("Sessione scaduta. Effettua di nuovo il login.", 401);
+    throw new ApiError(translate("error.sessionExpired"), 401);
   }
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError((data && data.error) || `Errore ${res.status}`, res.status);
+    throw new ApiError(
+      (data && data.error && localizeServerError(data.error)) ||
+        translate("error.generic", { status: res.status }),
+      res.status
+    );
   }
   return data;
 }

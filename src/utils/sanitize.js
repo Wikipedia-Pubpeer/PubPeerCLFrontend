@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { getLocale } from "../i18n";
 
 // Tutti i link nei commenti si aprono in una nuova scheda in sicurezza
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
@@ -11,14 +12,14 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
 export const sanitizeHtml = (html) =>
   DOMPurify.sanitize(html || "", { ADD_ATTR: ["target"] });
 
-export const formatDate = (ts) => {
+export const formatDate = (ts, lang) => {
   if (!ts) return "";
   const m = String(ts).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
   const d = m
     ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]))
     : new Date(ts);
   if (isNaN(d)) return String(ts);
-  return d.toLocaleString("it-IT", {
+  return d.toLocaleString(getLocale(lang), {
     day: "numeric",
     month: "short",
     year: "numeric",

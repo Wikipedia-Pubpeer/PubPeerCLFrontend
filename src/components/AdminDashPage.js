@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import API_BASE_URL from "../config";
+import { getLocale, localizeServerError, translate, useI18n } from "../i18n";
+import LanguageSwitcher from "./LanguageSwitcher";
 import "../styles/Admin.css";
 
 const SESSION_KEY = "adminKey";
@@ -41,18 +43,22 @@ async function adminFetch(path, key, { method = "GET", body } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new AdminError("Server non raggiungibile. Riprova più tardi.", 0);
+    throw new AdminError(translate("error.unreachable"), 0);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new AdminError((data && data.error) || `Errore ${res.status}`, res.status);
+    throw new AdminError(
+      (data && data.error && localizeServerError(data.error)) ||
+        translate("error.generic", { status: res.status }),
+      res.status
+    );
   }
   return data;
 }
 
 const fmtDate = (d) =>
   d
-    ? new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" })
+    ? new Date(d).toLocaleDateString(getLocale(), { day: "2-digit", month: "short", year: "numeric" })
     : "—";
 
 const randomKey = (name) => {
@@ -70,7 +76,8 @@ const randomKey = (name) => {
   return `${slug}_${hex}`;
 };
 
-function CopyButton({ text, label = "Copia" }) {
+function CopyButton({ text, label }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -94,12 +101,13 @@ function CopyButton({ text, label = "Copia" }) {
 
   return (
     <button type="button" className="pp-btn pp-btn-outline pp-btn-sm" onClick={copy}>
-      {copied ? "Copiato ✓" : label}
+      {copied ? t("admin.copied") : label || t("admin.copy")}
     </button>
   );
 }
 
 function AdminLogin({ onLogin, notice }) {
+  const { t } = useI18n();
   const [key, setKey] = useState("");
   const [error, setError] = useState(notice || "");
   const [busy, setBusy] = useState(false);
@@ -113,21 +121,22 @@ function AdminLogin({ onLogin, notice }) {
       await adminFetch("/login", clean, { method: "POST" });
       onLogin(clean);
     } catch (err) {
-      setError(err.message || "Errore imprevisto");
+      setError(err.message || t("error.unexpected"));
       setBusy(false);
     }
   };
 
   return (
     <div className="pp-auth">
+      <LanguageSwitcher className="pp-lang-floating" />
       <div className="pp-auth-card">
         <div className="pp-eyebrow">PubPeer Classifier</div>
-        <h1>Area admin</h1>
-        <p className="pp-muted">Inserisci la chiave amministratore per accedere alla dashboard.</p>
+        <h1>{t("admin.title")}</h1>
+        <p className="pp-muted">{t("admin.loginSubtitle")}</p>
 
         <form onSubmit={handleSubmit} className="pp-form">
           <label>
-            Chiave admin
+            {t("admin.keyLabel")}
             <input
               type="password"
               value={key}
@@ -139,7 +148,7 @@ function AdminLogin({ onLogin, notice }) {
           </label>
           {error && <div className="pp-alert pp-alert-error">{error}</div>}
           <button type="submit" className="pp-btn pp-btn-primary pp-btn-block" disabled={busy}>
-            {busy ? "Attendere…" : "Entra"}
+            {busy ? t("auth.busy") : t("admin.enter")}
           </button>
         </form>
       </div>
@@ -148,6 +157,7 @@ function AdminLogin({ onLogin, notice }) {
 }
 
 function Dashboard({ adminKey, onLogout }) {
+  const { t } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -161,7 +171,7 @@ function Dashboard({ adminKey, onLogout }) {
   const handleAuthError = useCallback(
     (err) => {
       if (err.status === 401) {
-        onLogout("Chiave admin non valida. Effettua di nuovo l'accesso.");
+        onLogout(translate("admin.invalidKeyRelogin"));
         return true;
       }
       return false;
@@ -211,12 +221,15 @@ function Dashboard({ adminKey, onLogout }) {
     <main className="pp-container pp-page">
       <div className="pp-admin-head">
         <div>
-          <div className="pp-eyebrow">Area admin</div>
-          <h1>Dashboard</h1>
+          <div className="pp-eyebrow">{t("admin.title")}</div>
+          <h1>{t("admin.dashboard")}</h1>
         </div>
-        <button className="pp-btn pp-btn-outline pp-btn-sm" onClick={() => onLogout()}>
-          Esci dall'area admin
-        </button>
+        <div className="pp-admin-head-actions">
+          <LanguageSwitcher />
+          <button className="pp-btn pp-btn-outline pp-btn-sm" onClick={() => onLogout()}>
+            {t("admin.exit")}
+          </button>
+        </div>
       </div>
 
       {loading && <div className="pp-center"><div className="pp-spinner" /></div>}
@@ -225,27 +238,27 @@ function Dashboard({ adminKey, onLogout }) {
       {data && (
         <>
           <div className="pp-stats">
-            <div><span>Classificazioni totali</span><strong>{cls.total}</strong></div>
-            <div><span>Commenti classificati</span><strong>{cls.classifiedComments}</strong></div>
-            <div><span>Utenti registrati</span><strong>{data.users.total}</strong></div>
-            <div><span>Gruppi</span><strong>{data.groups.total}</strong></div>
+            <div><span>{t("admin.stat.totalClassifications")}</span><strong>{cls.total}</strong></div>
+            <div><span>{t("admin.stat.classifiedComments")}</span><strong>{cls.classifiedComments}</strong></div>
+            <div><span>{t("admin.stat.users")}</span><strong>{data.users.total}</strong></div>
+            <div><span>{t("admin.stat.groups")}</span><strong>{data.groups.total}</strong></div>
           </div>
 
           {/* ---------- Classificazioni per categoria ---------- */}
           <section className="pp-admin-section">
             <div className="pp-admin-section-head">
-              <h2>Classificazioni per categoria</h2>
+              <h2>{t("admin.byCategory")}</h2>
             </div>
             {!cls.byCategory.length ? (
-              <div className="pp-alert">Nessun commento classificato.</div>
+              <div className="pp-alert">{t("admin.noneClassified")}</div>
             ) : (
               <div className="pp-table-wrap">
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th>Categoria</th>
-                      <th className="pp-num">Classificazioni</th>
-                      <th>Quota</th>
+                      <th>{t("admin.col.category")}</th>
+                      <th className="pp-num">{t("admin.col.classifications")}</th>
+                      <th>{t("admin.col.share")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -269,24 +282,24 @@ function Dashboard({ adminKey, onLogout }) {
           {/* ---------- Gruppi ---------- */}
           <section className="pp-admin-section">
             <div className="pp-admin-section-head">
-              <h2>Gruppi</h2>
+              <h2>{t("admin.groups")}</h2>
               {!showForm && (
                 <button
                   className="pp-btn pp-btn-primary pp-btn-sm"
                   onClick={() => { setShowForm(true); setCreated(null); setFormError(""); }}
                 >
-                  + Crea nuovo gruppo
+                  {t("admin.createGroup")}
                 </button>
               )}
             </div>
 
             {created && (
               <div className="pp-admin-newkey">
-                <div className="pp-eyebrow">Gruppo creato</div>
-                <p className="pp-class-done">"{created.name}" è pronto: consegna questa chiave agli utenti.</p>
+                <div className="pp-eyebrow">{t("admin.groupCreated")}</div>
+                <p className="pp-class-done">{t("admin.groupReady", { name: created.name })}</p>
                 <div className="pp-admin-newkey-row">
                   <code>{created.key}</code>
-                  <CopyButton text={created.key} label="Copia chiave" />
+                  <CopyButton text={created.key} label={t("admin.copyKey")} />
                 </div>
               </div>
             )}
@@ -296,7 +309,7 @@ function Dashboard({ adminKey, onLogout }) {
                 <form onSubmit={handleCreate} className="pp-form">
                   <div className="pp-admin-form-grid">
                     <label>
-                      Nome del gruppo
+                      {t("admin.groupName")}
                       <input
                         type="text"
                         value={form.name}
@@ -307,7 +320,7 @@ function Dashboard({ adminKey, onLogout }) {
                       />
                     </label>
                     <label>
-                      Chiave di registrazione
+                      {t("admin.regKey")}
                       <div className="pp-admin-keyrow">
                         <input
                           type="text"
@@ -315,30 +328,30 @@ function Dashboard({ adminKey, onLogout }) {
                           onChange={(e) => setForm({ ...form, key: e.target.value })}
                           autoComplete="off"
                           spellCheck="false"
-                          placeholder="Lascia vuoto per generarla"
+                          placeholder={t("admin.keyPlaceholder")}
                         />
                         <button
                           type="button"
                           className="pp-btn pp-btn-outline pp-btn-sm"
                           onClick={() => setForm({ ...form, key: randomKey(form.name) })}
                         >
-                          Genera
+                          {t("admin.generate")}
                         </button>
                       </div>
-                      <span className="pp-admin-hint">Minimo 4 caratteri. Se vuota, la crea il server.</span>
+                      <span className="pp-admin-hint">{t("admin.keyHint")}</span>
                     </label>
                   </div>
                   {formError && <div className="pp-alert pp-alert-error">{formError}</div>}
                   <div className="pp-admin-actions">
                     <button type="submit" className="pp-btn pp-btn-primary" disabled={creating}>
-                      {creating ? "Creazione…" : "Crea gruppo"}
+                      {creating ? t("admin.creating") : t("admin.create")}
                     </button>
                     <button
                       type="button"
                       className="pp-btn pp-btn-outline"
                       onClick={() => { setShowForm(false); setFormError(""); }}
                     >
-                      Annulla
+                      {t("admin.cancel")}
                     </button>
                   </div>
                 </form>
@@ -346,16 +359,16 @@ function Dashboard({ adminKey, onLogout }) {
             )}
 
             {!data.groups.list.length ? (
-              <div className="pp-alert">Nessun gruppo.</div>
+              <div className="pp-alert">{t("admin.noGroups")}</div>
             ) : (
               <div className="pp-table-wrap">
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th>Nome</th>
-                      <th>Chiave</th>
-                      <th className="pp-num">Utenti</th>
-                      <th>Creato il</th>
+                      <th>{t("admin.col.name")}</th>
+                      <th>{t("admin.col.key")}</th>
+                      <th className="pp-num">{t("admin.col.users")}</th>
+                      <th>{t("admin.col.createdAt")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -384,18 +397,18 @@ function Dashboard({ adminKey, onLogout }) {
           {/* ---------- Utenti ---------- */}
           <section className="pp-admin-section">
             <div className="pp-admin-section-head">
-              <h2>Utenti registrati ({data.users.total})</h2>
+              <h2>{t("admin.usersTitle", { total: data.users.total })}</h2>
             </div>
             {!data.users.list.length ? (
-              <div className="pp-alert">Nessun utente registrato.</div>
+              <div className="pp-alert">{t("admin.noUsers")}</div>
             ) : (
               <div className="pp-table-wrap">
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th>Username</th>
-                      <th>Gruppo</th>
-                      <th>Registrato il</th>
+                      <th>{t("admin.col.username")}</th>
+                      <th>{t("admin.col.group")}</th>
+                      <th>{t("admin.col.registeredAt")}</th>
                     </tr>
                   </thead>
                   <tbody>

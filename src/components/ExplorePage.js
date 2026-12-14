@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { normalizeDoi } from "../utils/sanitize";
+import { useI18n } from "../i18n";
 import HomeTabs from "./HomeTabs";
+import ProgressOverview from "./ProgressOverview";
 
 const PAGE_SIZE = 12;
 
@@ -16,6 +18,7 @@ const shortAuthors = (authors) => {
 
 export default function ExplorePage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [dois, setDois] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,9 +55,9 @@ export default function ExplorePage() {
   return (
     <>
       <section className="pp-hero">
-        <div className="pp-eyebrow">Annotazione dei commenti PubPeer</div>
-        <h1>Scegli un articolo da classificare</h1>
-        <p className="pp-muted">Apri un DOI per leggere l’intero thread e classificare ogni commento.</p>
+        <div className="pp-eyebrow">{t("explore.eyebrow")}</div>
+        <h1>{t("explore.title")}</h1>
+        <p className="pp-muted">{t("explore.subtitle")}</p>
 
         <form className="pp-search" onSubmit={openDoi}>
           <input
@@ -63,23 +66,24 @@ export default function ExplorePage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="10.1038/nm.2984"
             spellCheck="false"
-            aria-label="DOI"
+            aria-label={t("explore.doiAria")}
           />
-          <button type="submit" className="pp-btn pp-btn-primary">Apri</button>
+          <button type="submit" className="pp-btn pp-btn-primary">{t("explore.open")}</button>
         </form>
         <div className="pp-hero-actions">
-          <Link to="/random" className="pp-btn pp-btn-outline">🎲 Prossimo DOI casuale</Link>
+          <Link to="/random" className="pp-btn pp-btn-outline">{t("explore.nextRandom")}</Link>
         </div>
       </section>
 
       <main className="pp-container">
+        <ProgressOverview />
         <HomeTabs />
         {error && <div className="pp-alert pp-alert-error">{error}</div>}
 
         <div className="pp-doi-grid">
           {dois.map((d) => (
             <Link key={d.doi} className="pp-doi-card" to={`/doi?doi=${encodeURIComponent(d.doi)}`}>
-              <span className="pp-eyebrow">Publication</span>
+              <span className="pp-eyebrow">{t("explore.publication")}</span>
               {d.title && <span className="pp-card-title">{d.title}</span>}
               {shortAuthors(d.authors) && (
                 <span className="pp-muted pp-small">{shortAuthors(d.authors)}</span>
@@ -91,7 +95,7 @@ export default function ExplorePage() {
                 </span>
               )}
               <span className="pp-mono pp-small pp-muted">{d.doi}</span>
-              <span className="pp-link-more">Apri thread →</span>
+              <span className="pp-link-more">{t("explore.openThread")}</span>
             </Link>
           ))}
         </div>
@@ -101,7 +105,7 @@ export default function ExplorePage() {
         {!loading && (
           <div className="pp-center">
             <button className="pp-btn pp-btn-outline" onClick={() => load(true)}>
-              Carica altri DOI
+              {t("explore.loadMore")}
             </button>
           </div>
         )}

@@ -54,3 +54,4 @@
 @media (max-width: 720px) {
   .pp-admin-form-grid { grid-template-columns: 1fr; }
 }
+.pp-admin-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
+import { useI18n } from "../i18n";
+import ConsensusBanner from "./ConsensusBanner";
 
 export default function ClassificationPanel({
   doi,
@@ -10,6 +12,7 @@ export default function ClassificationPanel({
   onUpdated,
   onCategoryCreated,
 }) {
+  const { t } = useI18n();
   const mine = (classifications || []).find((c) => c.user === username);
   const [selected, setSelected] = useState("");
   const [custom, setCustom] = useState(false);
@@ -20,8 +23,9 @@ export default function ClassificationPanel({
   if (mine) {
     return (
       <aside className="pp-class-panel done">
-        <div className="pp-eyebrow">Classificazione</div>
-        <p className="pp-class-done">Già classificato in: "{mine.category}"</p>
+        <div className="pp-eyebrow">{t("class.title")}</div>
+        <p className="pp-class-done">{t("class.done", { category: mine.category })}</p>
+        <ConsensusBanner classifications={classifications} />
       </aside>
     );
   }
@@ -47,7 +51,8 @@ export default function ClassificationPanel({
 
   return (
     <aside className="pp-class-panel">
-      <div className="pp-eyebrow">Classifica questo commento</div>
+      <div className="pp-eyebrow">{t("class.prompt")}</div>
+      <ConsensusBanner classifications={classifications} />
       <div className="pp-chips">
         {categories.map((cat) => (
           <button
@@ -70,7 +75,7 @@ export default function ClassificationPanel({
             setSelected("");
           }}
         >
-          ➕ Nuova categoria
+          {t("class.newCategory")}
         </button>
       </div>
 
@@ -80,7 +85,7 @@ export default function ClassificationPanel({
           type="text"
           value={customText}
           onChange={(e) => setCustomText(e.target.value)}
-          placeholder="Nome della nuova categoria…"
+          placeholder={t("class.newPlaceholder")}
           maxLength={40}
           autoFocus
         />
@@ -93,7 +98,7 @@ export default function ClassificationPanel({
         disabled={!category || busy}
         onClick={submit}
       >
-        {busy ? "Invio…" : "Conferma classificazione"}
+        {busy ? t("class.submitting") : t("class.submit")}
       </button>
     </aside>
   );
